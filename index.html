@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>М. Қабанбаев - «Бауыр» әңгімесі</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #040406;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+            color: #fff;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        /* --- ПРЕЗЕНТАЦИЯ СТИЛЬДЕРІ --- */
+        #ui-layer {
+            position: absolute;
+            bottom: 30px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            padding: 0 20px;
+            box-sizing: border-box;
+            transition: opacity 1s;
+        }
+
+        .author-title {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.1rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(255, 200, 100, 0.5);
+            font-weight: 300;
+            margin-bottom: -5px;
+        }
+
+        #shape-description {
+            font-size: 1.3rem;
+            line-height: 1.4;
+            letter-spacing: 0.5px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 30px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            max-width: 900px;
+            text-shadow: 0 0 8px rgba(255,255,255,0.4);
+            transition: all 0.5s ease;
+        }
+
+        .instructions {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+            letter-spacing: 2px;
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; transform: scale(1); }
+            100% { opacity: 1; transform: scale(1.05); }
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 20;
+            font-size: 1.5rem;
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px rgba(255,200,100,0.8);
+            transition: opacity 1s ease-out;
+        }
+
+        #start-test-btn {
+            display: none;
+            pointer-events: auto;
+            margin-top: 10px;
+            padding: 12px 30px;
+            background: rgba(0, 200, 255, 0.2);
+            border: 1px solid rgba(0, 255, 255, 0.5);
+            color: #0ff;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-radius: 8px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s;
+        }
+        #start-test-btn:hover {
+            background: rgba(0, 200, 255, 0.4);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.4);
+            transform: scale(1.05);
+        }
+
+        /* --- ТЕСТ (ГОЛОГРАФИЯЛЫҚ ПАНЕЛЬ) СТИЛЬДЕРІ --- */
+        #test-layer {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 800px;
+            z-index: 15;
+            display: none;
+            flex-direction: column;
+            background: rgba(4, 15, 30, 0.6);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(0, 150, 255, 0.2), inset 0 0 20px rgba(0, 255, 255, 0.1);
+            animation: holoFadeIn 1s forwards;
+            box-sizing: border-box;
+        }
+
+        @keyframes holoFadeIn {
+            0% { opacity: 0; transform: translate(-50%, -40%) scale(0.9); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.3);
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            color: #0ff;
+            letter-spacing: 1px;
+        }
+
+        #question-text {
+            font-size: 1.4rem;
+            line-height: 1.5;
+            margin-bottom: 25px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        /* Option buttons */
+        .option-lbl {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            font-size: 1.1rem;
+        }
+        .option-lbl:hover { background: rgba(0, 255, 255, 0.1); border-color: rgba(0, 255, 255, 0.5); }
+        .option-lbl input { margin-right: 15px; transform: scale(1.2); cursor: pointer; }
+        
+        /* Text input */
+        .input-text {
+            width: 100%;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            color: #fff;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            outline: none;
+            box-sizing: border-box;
+        }
+        .input-text:focus { border-color: #0ff; box-shadow: 0 0 15px rgba(0, 255, 255, 0.3); }
+
+        /* Match / Order rows */
+        .match-row, .order-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        select.match-select {
+            background: rgba(0, 0, 0, 0.8);
+            color: #0ff;
+            border: 1px solid #0ff;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 1rem;
+            outline: none;
+        }
+        .order-btns button {
+            background: transparent; border: 1px solid #0ff; color: #0ff;
+            padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 1.2rem;
+            margin-left: 5px;
+        }
+        .order-btns button:hover { background: rgba(0, 255, 255, 0.2); }
+
+        /* Submit Button */
+        .submit-btn {
+            background: linear-gradient(45deg, rgba(0, 150, 255, 0.4), rgba(0, 255, 150, 0.4));
+            border: 1px solid #0ff;
+            color: #fff;
+            padding: 15px;
+            font-size: 1.2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s;
+            width: 100%;
+        }
+        .submit-btn:hover { box-shadow: 0 0 20px rgba(0, 255, 255, 0.5); }
+
+        #feedback-box {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+        .feedback-correct { background: rgba(0, 255, 0, 0.2); color: #8f8; border: 1px solid #0f0; }
+        .feedback-error { background: rgba(255, 0, 0, 0.2); color: #f88; border: 1px solid #f00; }
+
+        @media (max-width: 768px) {
+            #shape-description { font-size: 1rem; padding: 12px 15px; }
+            .author-title { font-size: 0.9rem; }
+            #test-layer { padding: 20px; width: 95%; }
+            #question-text { font-size: 1.1rem; }
+            .option-lbl, .input-text { font-size: 1rem; }
+            .match-row { flex-direction: column; gap: 10px; align-items: stretch; }
+        }
+    </style>
+
+    <script async src="https://unpkg.com/es-module-shims@1.8.0/dist/es-module-shims.js"></script>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="loading">СИМВОЛДАР ЖҮКТЕЛУДЕ...</div>
+    <div id="canvas-container"></div>
+
+    <!-- ПРЕЗЕНТАЦИЯ УИ -->
+    <div id="ui-layer">
+        <div class="author-title">Марат Қабанбаев</div>
+        <div id="shape-description">«Бауыр» — шығарманың бас тақырыбы (Қос ұғым)</div>
+        <div class="instructions" id="instruction-txt">Келесі символға өту үшін экранды басыңыз</div>
+        <button id="start-test-btn">Тестті бастау</button>
+    </div>
+
+    <!-- ГОЛОГРАФИЯЛЫҚ ТЕСТ УИ -->
+    <div id="test-layer">
+        <div class="test-header">
+            <span>Білімді бекіту</span>
+            <span id="q-counter">Сұрақ 1 / 15</span>
+        </div>
+        <div id="question-text">Сұрақ мәтіні осында болады...</div>
+        <div id="options-area" class="options-container">
+            <!-- Динамикалық контент -->
+        </div>
+        <button id="submit-answer-btn" class="submit-btn">Жауап беру</button>
+        <div id="feedback-box"></div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        // --- ДЫБЫСТАР ЖҮЙЕСІ (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playTone(freq, type, duration, vol=0.1) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+        function playCorrectSound() {
+            playTone(523.25, 'sine', 0.1); // C5
+            setTimeout(() => playTone(659.25, 'sine', 0.1), 100); // E5
+            setTimeout(() => playTone(783.99, 'sine', 0.3), 200); // G5
+        }
+        function playIncorrectSound() {
+            playTone(300, 'sawtooth', 0.15);
+            setTimeout(() => playTone(250, 'sawtooth', 0.25), 150);
+        }
+        function playFinishSound() {
+            playCorrectSound();
+            setTimeout(() => playTone(1046.50, 'sine', 0.5), 400); // C6
+        }
+
+        // --- 1. ПРЕЗЕНТАЦИЯ БӨЛІМІ ---
+        const descriptions = [
+            "«Бауыр» — шығарманың бас тақырыбы",
+            "Бауыр (Ағза) — сөздің тура, биологиялық мағынасы",
+            "Қалғұты — ағайындылардың туған жері, қасиетті алтын бесігі",
+            "Манап — бауырына қамқор, қандастық мейірімді аңсаған аға",
+            "Қали — бөтен елде тәрбиеленіп, туған ағасын жатсынған іні",
+            "4 жас — Қалидың балалар үйіне тапсырылған шағы (Жетімдік басы)",
+            "Омбы — Қали тәрбиеленген жат қала, ұлттық тамырдан үзілу",
+            "Балалар үйі — тек кеңестік идеологияны жүзеге асырушыларды шығаратын фабрика",
+            "11 жыл — Манаптың інісін сарыла іздеген уақыты",
+            "Құмсағат — күту азабы, сағыныш пен уақыттың сырғуы",
+            "Саман кірпіш — Манаптың әкесіне құрметі (Қалидың бұған мән бермеуі мен салқындығы)",
+            "46 өлшемді костюм — қабылданбаған сыйлық, бауырлар арасындағы жатсыну",
+            "Көз жасы — соғыс қасіреті, үзілген байланыс пен мұң"
+        ];
+
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x040406, 0.025); 
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = window.innerWidth < 768 ? 16 : 10; 
+        camera.position.y = 1;
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        const renderScene = new RenderPass(scene, camera);
+        const bloomPass = new UnrealBloomPass(
+            new THREE.Vector2(window.innerWidth, window.innerHeight), 2.2, 0.5, 0.15  
+        );
+        const composer = new EffectComposer(renderer);
+        composer.addPass(renderScene);
+        composer.addPass(bloomPass);
+
+        const PARTICLE_COUNT = 55000; 
+        let currentShapeIndex = 0;
+        let isTestMode = false;
+        
+        const positions = new Float32Array(PARTICLE_COUNT * 3);
+        const targetPositions = new Float32Array(PARTICLE_COUNT * 3);
+        const isMobile = window.innerWidth < 768;
+
+        // Фигуралар Генераторлары
+        function generateText(text) {
+            const arr = new Float32Array(PARTICLE_COUNT * 3);
+            const canvas = document.createElement('canvas');
+            canvas.width = 1800; canvas.height = 400;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 280px "Segoe UI", Arial, sans-serif'; 
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+            
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            const validPixels = [];
+            for (let y = 0; y < canvas.height; y += 3) { 
+                for (let x = 0; x < canvas.width; x += 3) {
+                    if (imgData[(y * canvas.width + x) * 4 + 3] > 128) validPixels.push({ x: x - canvas.width/2, y: canvas.height/2 - y });
+                }
+            }
+            const textScale = isMobile ? 0.008 : 0.016; 
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const pixel = validPixels[i % validPixels.length];
+                const jitter = isMobile ? 0.01 : 0.02; 
+                arr[i * 3] = (pixel.x * textScale) + (Math.random() - 0.5) * jitter;
+                arr[i * 3 + 1] = (pixel.y * textScale) + (Math.random() - 0.5) * jitter;
+                arr[i * 3 + 2] = (Math.random() - 0.5) * 0.1; 
+            }
+            return arr;
+        }
+
+        function generateLiver() {
+            const arr = new Float32Array(PARTICLE_COUNT * 3);
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const u = Math.random() * Math.PI * 2, v = Math.acos(2 * Math.random() - 1);
+                let x = 4.0 * Math.sin(v) * Math.cos(u), y = 2.5 * Math.sin(v) * Math.sin(u), z = 2.0 * Math.cos(v);
+                x += 1.0; 
+                let scale = 1.0 + x * 0.15; if(scale < 0.1) scale = 0.1;
+                x *= scale; y *= scale; z *= scale; x -= y * y * 0.1;
+                const depth = Math.random(); x *= depth; y *= depth; z *= depth;
+                arr[i*3] = x; arr[i*3+1] = y; arr[i*3+2] = z;
+            } return arr;
+        }
+
+        function generateHourglass() {
+            const arr = new Float32Array(PARTICLE_COUNT * 3);
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const y = (Math.random() - 0.5) * 7; 
+                let finalR = Math.max(0.2, (Math.abs(y) / 3.5) * 2.8); 
+                if (Math.random() <= 0.3) finalR = (y < 0) ? Math.random() * finalR : Math.random() * finalR * 0.15; 
+                const theta = Math.random() * Math.PI * 2;
+                arr[i*3] = finalR * Math.cos(theta); arr[i*3+1] = y; arr[i*3+2] = finalR * Math.sin(theta);
+            } return arr;
+        }
+
+        function generateHouse() {
+            const arr = new Float32Array(PARTICLE_COUNT * 3);
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                let x, y, z;
+                if (Math.random() < 0.6) {
+                    const side = Math.floor(Math.random() * 4);
+                    x = (Math.random() - 0.5) * 5; y = (Math.random() - 0.5) * 3 - 1.5; z = (Math.random() - 0.5) * 5;
+                    if (side === 0) x = -2.5; else if (side === 1) x = 2.5; else if (side === 2) z = -2.5; else if (side === 3) z = 2.5;
+                } else {
+                    x = (Math.random() - 0.5) * 6; z = (Math.random() - 0.5) * 6;
+                    y = Math.max(0, 0 + (3 - Math.max(Math.abs(x), Math.abs(z))) * 1.2);
+                }
+                arr[i*3] = x; arr[i*3+1] = y; arr[i*3+2] = z;
+            } return arr;
+        }
+
+        function generateBrick() {
+            const arr = new Float32Array(PARTICLE_COUNT * 3);
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                let x = (Math.random() - 0.5) * 5.0, y = (Math.random() - 0.5) * 1.8, z = (Math.random() - 0.5) * 2.8;
+                if (Math.random() > 0.4) { 
+                    const face = Math.floor(Math.random() * 3);
+                    if (face === 0) x = Math.sign(x) * 2.5; else if (face === 1) y = Math.sign(y) * 0.9; else z = Math.sign(z) * 1.4;
+                }
+                const jitter = Math.random() > 0.9 ? 0.4 : 0.1; 
+                arr[i*3] = x + (Math.random() - 0.5)*jitter; arr[i*3+1] = y - 1.0 + (Math.random() - 0.5)*jitter; arr[i*3+2] = z + (Math.random() - 0.5)*jitter;
+            } return arr;
+        }
+
+        function generateSuit() {
+            const arr = new Float32Array(PARTICLE_COUNT * 3);
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                let x, y, z = (Math.random() - 0.5) * 0.8, r = Math.random();
+                if (r < 0.55) {
+                    x = (Math.random() - 0.5) * 4.5; y = (Math.random() - 0.5) * 6.5 - 0.5; 
+                    if (y > 0.5 && Math.abs(x) < (y - 0.5) * 0.9) x += (x > 0 ? 1 : -1) * 1.5; 
+                } else {
+                    let t = Math.random(), w = (Math.random() - 0.5) * 1.2;
+                    x = (r < 0.77 ? -2.4 : 2.4) + (r < 0.77 ? -1 : 1) * t * 1.5 + w; y = 2.2 - t * 5.0;
+                }
+                arr[i*3] = x; arr[i*3+1] = y; arr[i*3+2] = z;
+            } return arr;
+        }
+
+        function generateTeardrop() {
+            const arr = new Float32Array(PARTICLE_COUNT * 3);
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                const t = Math.random() * Math.PI, theta = Math.random() * Math.PI * 2;
+                const r = Math.sin(t) * Math.exp(-0.4 * t) * 4.0, fill = Math.random();
+                arr[i*3] = r * Math.cos(theta) * fill; arr[i*3+1] = (2 - t) * 2.5 - 1; arr[i*3+2] = r * Math.sin(theta) * fill;
+            } return arr;
+        }
+
+        // ТЕСТ ФОНЫ (Жайбарақат қалқыған ғарыш)
+        function generateTestBackground() {
+            const arr = new Float32Array(PARTICLE_COUNT * 3);
+            for (let i = 0; i < PARTICLE_COUNT; i++) {
+                arr[i*3] = (Math.random() - 0.5) * 30;
+                arr[i*3+1] = (Math.random() - 0.5) * 30;
+                arr[i*3+2] = (Math.random() - 0.5) * 30;
+            } return arr;
+        }
+
+        const shapes = [
+            generateText("Бауыр"), generateLiver(), generateText("Қалғұты"), generateText("Манап"),
+            generateText("Қали"), generateText("4"), generateText("Омбы"), generateHouse(),
+            generateText("11"), generateHourglass(), generateBrick(), generateSuit(), generateTeardrop(),
+            generateTestBackground() // Index 13
+        ];
+        const textIndices = [0, 2, 3, 4, 5, 6, 8];
+
+        const colorPalettes = [
+            [new THREE.Color(1.0, 0.8, 0.4), new THREE.Color(1.0, 1.0, 1.0), new THREE.Color(0.8, 0.5, 0.2)], 
+            [new THREE.Color(0.6, 0.1, 0.2), new THREE.Color(0.8, 0.2, 0.3), new THREE.Color(0.4, 0.0, 0.1)], 
+            [new THREE.Color(0.3, 0.8, 0.4), new THREE.Color(0.8, 0.9, 0.5), new THREE.Color(0.1, 0.6, 0.2)], 
+            [new THREE.Color(0.8, 0.9, 1.0), new THREE.Color(1.0, 1.0, 1.0), new THREE.Color(0.4, 0.7, 1.0)], 
+            [new THREE.Color(0.6, 0.7, 0.8), new THREE.Color(0.8, 0.9, 0.9), new THREE.Color(0.3, 0.4, 0.5)], 
+            [new THREE.Color(1.0, 0.9, 0.7), new THREE.Color(1.0, 1.0, 1.0), new THREE.Color(0.8, 0.7, 0.5)], 
+            [new THREE.Color(0.2, 0.3, 0.5), new THREE.Color(0.4, 0.5, 0.6), new THREE.Color(0.1, 0.2, 0.3)], 
+            [new THREE.Color(0.2, 0.4, 0.6), new THREE.Color(0.5, 0.6, 0.7), new THREE.Color(0.1, 0.2, 0.4)], 
+            [new THREE.Color(1.0, 0.5, 0.1), new THREE.Color(1.0, 0.8, 0.2), new THREE.Color(0.8, 0.3, 0.0)], 
+            [new THREE.Color(1.0, 0.6, 0.1), new THREE.Color(1.0, 0.8, 0.3), new THREE.Color(0.8, 0.4, 0.0)], 
+            [new THREE.Color(0.7, 0.5, 0.3), new THREE.Color(0.8, 0.7, 0.5), new THREE.Color(0.5, 0.3, 0.1)], 
+            [new THREE.Color(0.2, 0.2, 0.4), new THREE.Color(0.4, 0.4, 0.6), new THREE.Color(0.1, 0.1, 0.2)], 
+            [new THREE.Color(0.3, 0.7, 1.0), new THREE.Color(0.6, 0.9, 1.0), new THREE.Color(0.1, 0.4, 0.8)],
+            [new THREE.Color(0.0, 0.5, 1.0), new THREE.Color(0.0, 1.0, 0.5), new THREE.Color(1.0, 0.0, 1.0)] // Test Mode Colors
+        ];
+
+        for (let i = 0; i < positions.length; i++) {
+            positions[i] = shapes[0][i]; targetPositions[i] = shapes[0][i];
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const randoms = new Float32Array(PARTICLE_COUNT);
+        for (let i = 0; i < PARTICLE_COUNT; i++) randoms[i] = Math.random();
+        geometry.setAttribute('aRandom', new THREE.BufferAttribute(randoms, 1));
+
+        const material = new THREE.ShaderMaterial({
+            uniforms: {
+                uTime: { value: 0 }, uMouse: { value: new THREE.Vector3(0, 0, 0) },
+                uColor1: { value: colorPalettes[0][0].clone() }, uColor2: { value: colorPalettes[0][1].clone() }, uColor3: { value: colorPalettes[0][2].clone() }
+            },
+            vertexShader: `
+                uniform float uTime; uniform vec3 uMouse; attribute float aRandom;
+                varying vec3 vPos; varying float vOpacity;
+                void main() {
+                    vPos = position; vec3 pos = position;
+                    float dist = distance(pos, uMouse);
+                    if (dist < 3.0) pos += normalize(pos - uMouse) * pow((3.0 - dist)/3.0, 2.0) * 1.5; 
+                    pos.x += sin(uTime + aRandom * 10.0) * 0.03;
+                    pos.y += cos(uTime*0.8 + pos.x) * 0.03;
+                    pos.z += sin(uTime*1.2 + pos.y) * 0.03;
+                    vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                    gl_PointSize = (22.0 * aRandom + 6.0) * (1.0 / -mvPosition.z);
+                    gl_Position = projectionMatrix * mvPosition;
+                    vOpacity = 0.4 + 0.6 * sin(uTime * 2.0 + aRandom * 20.0);
+                }
+            `,
+            fragmentShader: `
+                uniform float uTime; uniform vec3 uColor1; uniform vec3 uColor2; uniform vec3 uColor3;
+                varying vec3 vPos; varying float vOpacity;
+                void main() {
+                    vec2 cxy = 2.0 * gl_PointCoord - 1.0; if (dot(cxy, cxy) > 1.0) discard;
+                    float alpha = (1.0 - dot(cxy, cxy)) * vOpacity;
+                    float mix1 = sin(vPos.x*0.5 + uTime*0.5)*0.5+0.5, mix2 = cos(vPos.y*0.5 - uTime*0.3)*0.5+0.5;
+                    gl_FragColor = vec4(mix(mix(uColor1, uColor2, mix1), uColor3, mix2) * 1.5, alpha);
+                }
+            `,
+            transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+        });
+
+        const particles = new THREE.Points(geometry, material); scene.add(particles);
+
+        setTimeout(() => document.getElementById('loading').style.opacity = '0', 1200);
+
+        const descElement = document.getElementById('shape-description');
+        const startTestBtn = document.getElementById('start-test-btn');
+        const instructionTxt = document.getElementById('instruction-txt');
+        const uiLayer = document.getElementById('ui-layer');
+
+        window.addEventListener('click', (e) => {
+            if(isTestMode || e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+            
+            if (currentShapeIndex < 12) {
+                currentShapeIndex++;
+                for (let i = 0; i < PARTICLE_COUNT * 3; i++) targetPositions[i] = shapes[currentShapeIndex][i];
+                descElement.style.opacity = '0';
+                setTimeout(() => { descElement.innerText = descriptions[currentShapeIndex]; descElement.style.opacity = '1'; }, 300);
+                
+                if (currentShapeIndex === 12) {
+                    instructionTxt.style.display = 'none';
+                    startTestBtn.style.display = 'inline-block';
+                }
+            }
+        });
+
+        const raycaster = new THREE.Raycaster(); const mouse = new THREE.Vector2(999, 999); const plane = new THREE.Plane(new THREE.Vector3(0,0,1), 0); const targetMousePos = new THREE.Vector3(999,999,0);
+        window.addEventListener('mousemove', (e) => { mouse.x = (e.clientX/window.innerWidth)*2-1; mouse.y = -(e.clientY/window.innerHeight)*2+1; raycaster.setFromCamera(mouse, camera); raycaster.ray.intersectPlane(plane, targetMousePos); });
+        window.addEventListener('resize', () => { camera.aspect = window.innerWidth/window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); composer.setSize(window.innerWidth, window.innerHeight); });
+
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const elapsedTime = clock.getElapsedTime();
+            material.uniforms.uTime.value = elapsedTime;
+            material.uniforms.uColor1.value.lerp(colorPalettes[currentShapeIndex][0], 0.05);
+            material.uniforms.uColor2.value.lerp(colorPalettes[currentShapeIndex][1], 0.05);
+            material.uniforms.uColor3.value.lerp(colorPalettes[currentShapeIndex][2], 0.05);
+            material.uniforms.uMouse.value.lerp(targetMousePos, 0.1);
+
+            const posAttr = geometry.attributes.position; const posArray = posAttr.array; let needsUpdate = false;
+            for (let i = 0; i < posArray.length; i++) {
+                const diff = targetPositions[i] - posArray[i];
+                if (Math.abs(diff) > 0.001) { posArray[i] += diff * (isTestMode ? 0.01 : 0.05); needsUpdate = true; } // Тест режимінде жаймен қозғалады
+            }
+            if (needsUpdate) posAttr.needsUpdate = true;
+
+            if (!isTestMode && textIndices.includes(currentShapeIndex)) { 
+                let nearest2Pi = Math.round(particles.rotation.y / (Math.PI * 2)) * (Math.PI * 2);
+                particles.rotation.y = THREE.MathUtils.lerp(particles.rotation.y, nearest2Pi, 0.05);
+                particles.rotation.x = THREE.MathUtils.lerp(particles.rotation.x, 0, 0.05);
+            } else {
+                particles.rotation.y += (isTestMode ? 0.001 : 0.003); // Тестте өте баяу
+                particles.rotation.x = THREE.MathUtils.lerp(particles.rotation.x, Math.sin(elapsedTime * 0.3) * (isTestMode ? 0.05 : 0.1), 0.02);
+            }
+            composer.render();
+        }
+        animate();
+
+
+        // --- 2. ТЕСТ БӨЛІМІ ЛОГИКАСЫ ---
+        
+        startTestBtn.addEventListener('click', () => {
+            isTestMode = true;
+            uiLayer.style.opacity = '0';
+            setTimeout(() => uiLayer.style.display = 'none', 1000);
+            
+            // Фонды ауыстыру
+            currentShapeIndex = 13; 
+            for (let i = 0; i < PARTICLE_COUNT * 3; i++) targetPositions[i] = shapes[13][i];
+
+            setTimeout(() => {
+                document.getElementById('test-layer').style.display = 'flex';
+                loadQuestion();
+            }, 1000);
+        });
+
+        const questions = [
+            { type: 'single', q: "Қали неше жасында балалар үйіне тапсырылды?", options: ["2 жасында", "4 жасында", "7 жасында"], ans: 1 },
+            { type: 'single', q: "Манап інісін қанша жыл іздеді?", options: ["5 жыл", "11 жыл", "15 жыл"], ans: 1 },
+            { type: 'boolean', q: "Ақиқат немесе Жалған: Қали Манапты бірден танып, құшақтап жылады.", ans: false },
+            { type: 'boolean', q: "Ақиқат немесе Жалған: Қалидың өскен балалар үйі Омбы қаласында орналасқан.", ans: true },
+            { type: 'multiple', q: "Манап інісі Қалиға не әкелді? (Бірнеше дұрыс жауап)", options: ["Бөлке нан", "Кәмпиттер", "46 өлшемді костюм", "Ақша"], ans: [0, 2] },
+            { type: 'fill', q: "Бос орынды толтырыңыз: Ағайындылардың туған жері _______ деп аталады.", ans: ["қалғұты"] },
+            { type: 'match', q: "Сәйкестендіріңіз:", 
+                items: ["Манап", "Қали", "Омбы"], 
+                targets: ["Жат қала", "Аға", "Іні"], 
+                correctMapping: [1, 2, 0] // Манап->Аға(1), Қали->Іні(2), Омбы->Жат қала(0)
+            },
+            { type: 'order', q: "Оқиғалардың ретін табыңыз:", 
+                items: ["Ағайындылардың кездесуі", "Қалидың жетімдер үйіне түсуі", "Қалидың костюмнен бас тартуы", "Манаптың інісін іздеуі"],
+                correctOrder: [1, 3, 0, 2] // Түсуі, Іздеуі, Кездесуі, Бас тартуы
+            },
+            { type: 'open', q: "Бауырлар арасындағы салқындықтың негізгі себептері неде? (Бірнеше кілт сөзбен жазыңыз)", keywords: ["соғыс", "жетім", "жүйе", "жатсыну", "қасірет", "айырылу", "уақыт"] },
+            { type: 'fill', q: "Әкесінің бейітіне Манап не соғып басын көтерді? (Екі сөзбен жазыңыз)", ans: ["саман кірпіш", "саманкірпіш"] },
+            { type: 'single', q: "Қалиға әкелінген костюмнің өлшемі қандай еді?", options: ["42", "44", "46", "48"], ans: 2 },
+            { type: 'multiple', q: "«Бауыр» әңгімесі көтеретін негізгі мәселелер: (Бірнеше жауап)", options: ["Жетімдік", "Соғыс салдары", "Ұлттық тамырдан үзілу", "Байлық пен кедейлік"], ans: [0, 1, 2] },
+            { type: 'boolean', q: "Ақиқат немесе Жалған: Қали сыйға тартылған костюмді өзіме үлкен деп басқа балаға беретінін айтты.", ans: true },
+            { type: 'match', q: "Символ мен мағынаны сәйкестендіріңіз:", 
+                items: ["Құмсағат", "Саман кірпіш", "Костюм"], 
+                targets: ["Қабылданбаған сыйлық", "Уақыт пен күту", "Әкеге құрмет"], 
+                correctMapping: [1, 2, 0] 
+            },
+            { type: 'single', q: "Шығарманың авторы кім?", options: ["Мұхтар Әуезов", "Марат Қабанбаев", "Бердібек Соқпақбаев"], ans: 1 }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        const qCounter = document.getElementById('q-counter');
+        const qText = document.getElementById('question-text');
+        const optionsArea = document.getElementById('options-area');
+        const submitBtn = document.getElementById('submit-answer-btn');
+        const feedbackBox = document.getElementById('feedback-box');
+
+        function loadQuestion() {
+            if (currentQuestion >= questions.length) { showResults(); return; }
+            
+            feedbackBox.style.display = 'none';
+            submitBtn.style.display = 'block';
+            submitBtn.innerText = 'Жауап беру';
+            
+            const q = questions[currentQuestion];
+            qCounter.innerText = `Сұрақ ${currentQuestion + 1} / ${questions.length}`;
+            qText.innerText = q.q;
+            optionsArea.innerHTML = '';
+
+            if (q.type === 'single') {
+                q.options.forEach((opt, idx) => {
+                    optionsArea.innerHTML += `<label class="option-lbl"><input type="radio" name="q" value="${idx}"> ${opt}</label>`;
+                });
+            } else if (q.type === 'multiple') {
+                q.options.forEach((opt, idx) => {
+                    optionsArea.innerHTML += `<label class="option-lbl"><input type="checkbox" name="q" value="${idx}"> ${opt}</label>`;
+                });
+            } else if (q.type === 'boolean') {
+                optionsArea.innerHTML += `
+                    <label class="option-lbl"><input type="radio" name="q" value="true"> Дұрыс (Ақиқат)</label>
+                    <label class="option-lbl"><input type="radio" name="q" value="false"> Бұрыс (Жалған)</label>`;
+            } else if (q.type === 'fill' || q.type === 'open') {
+                optionsArea.innerHTML += `<input type="text" id="q-input" class="input-text" placeholder="Жауабыңызды осында жазыңыз..." autocomplete="off">`;
+            } else if (q.type === 'match') {
+                q.items.forEach((item, idx) => {
+                    let selects = `<select class="match-select" id="match-${idx}"><option value="-1">Таңдаңыз...</option>`;
+                    q.targets.forEach((t, tIdx) => { selects += `<option value="${tIdx}">${t}</option>`; });
+                    selects += `</select>`;
+                    optionsArea.innerHTML += `<div class="match-row"><span>${item}</span> ${selects}</div>`;
+                });
+            } else if (q.type === 'order') {
+                q.items.forEach((item, idx) => {
+                    optionsArea.innerHTML += `
+                        <div class="order-row" data-id="${idx}">
+                            <span>${item}</span>
+                            <div class="order-btns">
+                                <button onclick="moveOrder(this, -1)">▲</button>
+                                <button onclick="moveOrder(this, 1)">▼</button>
+                            </div>
+                        </div>`;
+                });
+            }
+            
+            submitBtn.onclick = checkAnswer;
+        }
+
+        window.moveOrder = function(btn, dir) {
+            const row = btn.closest('.order-row');
+            const parent = row.parentNode;
+            if (dir === -1 && row.previousElementSibling) parent.insertBefore(row, row.previousElementSibling);
+            if (dir === 1 && row.nextElementSibling) parent.insertBefore(row.nextElementSibling, row);
+        };
+
+        function checkAnswer() {
+            const q = questions[currentQuestion];
+            let isCorrect = false;
+
+            if (q.type === 'single') {
+                const selected = document.querySelector('input[name="q"]:checked');
+                if (!selected) return alert("Жауапты таңдаңыз!");
+                isCorrect = parseInt(selected.value) === q.ans;
+            } else if (q.type === 'multiple') {
+                const selected = Array.from(document.querySelectorAll('input[name="q"]:checked')).map(el => parseInt(el.value));
+                if (selected.length === 0) return alert("Кем дегенде бір жауап таңдаңыз!");
+                isCorrect = selected.length === q.ans.length && selected.every(v => q.ans.includes(v));
+            } else if (q.type === 'boolean') {
+                const selected = document.querySelector('input[name="q"]:checked');
+                if (!selected) return alert("Жауапты таңдаңыз!");
+                isCorrect = (selected.value === 'true') === q.ans;
+            } else if (q.type === 'fill') {
+                const val = document.getElementById('q-input').value.trim().toLowerCase();
+                if (!val) return alert("Жауапты жазыңыз!");
+                isCorrect = q.ans.includes(val);
+            } else if (q.type === 'open') {
+                const val = document.getElementById('q-input').value.trim().toLowerCase();
+                if (!val) return alert("Жауапты жазыңыз!");
+                // Кілт сөздердің кемінде біреуі кездессе дұрыс деп қабылдау
+                isCorrect = q.keywords.some(kw => val.includes(kw));
+            } else if (q.type === 'match') {
+                let allMatched = true;
+                for (let i=0; i<q.items.length; i++) {
+                    const sel = parseInt(document.getElementById(`match-${i}`).value);
+                    if (sel === -1) return alert("Барлық жұпты табыңыз!");
+                    if (sel !== q.correctMapping[i]) allMatched = false;
+                }
+                isCorrect = allMatched;
+            } else if (q.type === 'order') {
+                const rows = document.querySelectorAll('.order-row');
+                let currentOrder = Array.from(rows).map(r => parseInt(r.getAttribute('data-id')));
+                isCorrect = currentOrder.every((val, index) => val === q.correctOrder[index]);
+            }
+
+            if (isCorrect) {
+                score++;
+                playCorrectSound();
+                feedbackBox.className = 'feedback-correct';
+                feedbackBox.innerText = 'Дұрыс!';
+            } else {
+                playIncorrectSound();
+                feedbackBox.className = 'feedback-error';
+                feedbackBox.innerText = 'Қате!';
+            }
+            
+            feedbackBox.style.display = 'block';
+            submitBtn.innerText = 'Келесі сұрақ';
+            submitBtn.onclick = () => {
+                currentQuestion++;
+                loadQuestion();
+            };
+        }
+
+        function showResults() {
+            playFinishSound();
+            qCounter.innerText = "Нәтиже";
+            qText.innerText = `Тест аяқталды!`;
+            optionsArea.innerHTML = `
+                <div style="text-align:center; font-size: 2rem; margin: 30px 0; color: #0f0; text-shadow: 0 0 15px #0f0;">
+                    Сіздің ұпайыңыз:<br> ${score} / ${questions.length}
+                </div>
+                <div style="text-align:center; font-size: 1.1rem; color: #aaa;">
+                    ${score > 12 ? 'Керемет нәтиже! Сіз тақырыпты толық меңгердіңіз.' : 
+                      score > 7 ? 'Жақсы нәтиже, бірақ әлі де қайталау қажет.' : 
+                      'Шығарманы қайта оқып шығуға кеңес береміз.'}
+                </div>
+            `;
+            submitBtn.style.display = 'none';
+            feedbackBox.style.display = 'none';
+        }
+
+    </script>
+</body>
+</html>
